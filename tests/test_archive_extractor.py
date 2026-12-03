@@ -1,5 +1,6 @@
 import itertools
 import pathlib
+import zipfile
 from contextlib import closing
 
 import pytest
@@ -177,6 +178,38 @@ class UngooseArchiveExtractorTestCase(ArchiveExtractorTestCase):
     @pytest.mark.xfail(reason=KNOWN_UNSUPPORTED["bloated.tgz"], strict=False)
     def test_xfail_bloated_tgz(self) -> None:
         self._run_single_case("bloated.tgz")
+
+
+def test_ungoose_vhd_skips_file_system_folders() -> None:
+    filepath = TESTFILES_DIR / "archive.vhd"
+    backend = UngooseBackend()
+    with closing(
+        backend.unpack(str(filepath).encode(), b"archive.vhd", password=None)
+    ) as archive:
+        assert archive.error is None
+        assert [child.relapath for child in archive.children] == [
+            b"Re_T8038329409_pdf.lnk"
+        ]
+
+
+def test_ungoose_keeps_file_system_folder_names_in_other_archives(
+    tmp_path: pathlib.Path,
+) -> None:
+    filepath = tmp_path / "archive.zip"
+    with zipfile.ZipFile(filepath, "w") as zf:
+        zf.writestr("$RECYCLE.BIN/a.txt", b"a")
+        zf.writestr("System Volume Information/b.txt", b"b")
+        zf.writestr("[SYSTEM]/c.txt", b"c")
+    backend = UngooseBackend()
+    with closing(
+        backend.unpack(str(filepath).encode(), b"archive.zip", password=None)
+    ) as archive:
+        assert archive.error is None
+        assert [child.relapath for child in archive.children] == [
+            b"$RECYCLE.BIN/a.txt",
+            b"System Volume Information/b.txt",
+            b"[SYSTEM]/c.txt",
+        ]
 
 
 @pytest.mark.parametrize(

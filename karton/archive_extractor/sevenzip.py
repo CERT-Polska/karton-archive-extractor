@@ -33,6 +33,25 @@ logger = logging.getLogger("karton.archive-extractor.sevenzip")
 # Binary override, mostly for tests: set to a 7-Zip executable path.
 SEVENZIP_BIN: Optional[str] = None
 
+# Disk images are unpacked down to the files of their Windows file system.
+# 7-Zip then also lists the file system's own folders at the root: NTFS
+# metadata files (under "[SYSTEM]"), restore point data and the recycle bin.
+# They are not part of the submitted content and can push even an image
+# with a single user file over max_children, so they are not extracted.
+# Only root-level folders of disk images are skipped: a regular archive
+# may hold folders with the same names.
+DISK_IMAGE_EXTENSIONS = (".vhd", ".vhdx")
+DISK_IMAGE_SKIPPED_FOLDERS = ("[SYSTEM]", "System Volume Information", "$RECYCLE.BIN")
+
+
+def _exclude_args(filename: bytes) -> Tuple[str, ...]:
+    """7-Zip switches excluding file system folders of disk images."""
+    if not os.fsdecode(filename).lower().endswith(DISK_IMAGE_EXTENSIONS):
+        return ()
+    # "-x!" without "r" matches the path from the archive root only
+    return tuple("-x!" + folder for folder in DISK_IMAGE_SKIPPED_FOLDERS)
+
+
 # Hard cap for a single unpacking attempt. Malicious archives may try to
 # exhaust CPU by decompressing endlessly; the process is killed afterwards.
 DEFAULT_TIMEOUT = 60.0
@@ -85,6 +104,7 @@ def unpack_7z(
             "-mmt=off",  # single-threaded decompression
             password_arg,
             "-o" + outdir,
+            *_exclude_args(filename),
             "--",
             archive_path,
         )
