@@ -18,7 +18,6 @@ Extraction semantics mirror sevenzip.py:
 import logging
 import os
 import tempfile
-from typing import Optional
 
 from .backends import ExtractedArchive, collect_children
 from .thirdparty import acefile
@@ -29,7 +28,7 @@ logger = logging.getLogger("karton.archive-extractor.ace")
 def unpack_ace(
     filepath: bytes,
     filename: bytes,
-    password: Optional[str],
+    password: str | None,
 ) -> ExtractedArchive:
     """Unpack an ACE archive with acefile, returning extracted children.
 
@@ -41,7 +40,7 @@ def unpack_ace(
 
     result: ExtractedArchive
     with tempfile.TemporaryDirectory(prefix="karton-ae-ace-") as outdir:
-        error: Optional[str]
+        error: str | None
         try:
             with acefile.open(archive_path) as archive:
                 _extract_members(archive, outdir, password)
@@ -74,7 +73,7 @@ def unpack_ace(
 
 
 def _extract_members(
-    archive: acefile.AceArchive, outdir: str, password: Optional[str]
+    archive: acefile.AceArchive, outdir: str, password: str | None
 ) -> None:
     """Write every non-directory member into ``outdir``."""
     for member in archive.getmembers():

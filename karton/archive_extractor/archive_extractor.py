@@ -1,5 +1,5 @@
 import os.path
-from typing import Optional, cast
+from typing import cast
 
 from karton.core import Karton, RemoteResource, Resource, Task
 from karton.core.backend import KartonBackend
@@ -35,9 +35,9 @@ class ArchiveExtractor(Karton):
 
     def __init__(
         self,
-        config: Optional[Config] = None,
-        identity: Optional[str] = None,
-        backend: Optional[KartonBackend] = None,
+        config: Config | None = None,
+        identity: str | None = None,
+        backend: KartonBackend | None = None,
     ) -> None:
         super().__init__(config=config, identity=identity, backend=backend)
 
@@ -59,7 +59,7 @@ class ArchiveExtractor(Karton):
         )
         self.log.info("Using unpacking backend: %s", self.unpack_backend.name)
 
-    def _get_password(self, task: Task) -> Optional[str]:
+    def _get_password(self, task: Task) -> str | None:
         password = task.get_payload("password", default=None)
 
         attributes = task.get_payload("attributes", default={})
@@ -68,7 +68,7 @@ class ArchiveExtractor(Karton):
             password = attributes.get("password")[0]
         return password
 
-    def _get_archive_entry_path(self, task: Task) -> Optional[str]:
+    def _get_archive_entry_path(self, task: Task) -> str | None:
         archive_entry_path = task.get_payload("archive_entry_path", default=None)
 
         attributes = task.get_payload("attributes", default={})

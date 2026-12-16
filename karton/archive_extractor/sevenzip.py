@@ -24,14 +24,13 @@ import os
 import shutil
 import subprocess
 import tempfile
-from typing import Optional, Tuple
 
 from .backends import ExtractedArchive, collect_children
 
 logger = logging.getLogger("karton.archive-extractor.sevenzip")
 
 # Binary override, mostly for tests: set to a 7-Zip executable path.
-SEVENZIP_BIN: Optional[str] = None
+SEVENZIP_BIN: str | None = None
 
 # Hard cap for a single unpacking attempt. Malicious archives may try to
 # exhaust CPU by decompressing endlessly; the process is killed afterwards.
@@ -65,7 +64,7 @@ def _error_summary(stderr: bytes, limit: int = 200) -> str:
 def unpack_7z(
     filepath: bytes,
     filename: bytes,
-    password: Optional[str],
+    password: str | None,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> ExtractedArchive:
     """Unpack an archive with 7-Zip, returning extracted children.
@@ -78,7 +77,7 @@ def unpack_7z(
 
     result: ExtractedArchive
     with tempfile.TemporaryDirectory(prefix="karton-ae-7z-") as outdir:
-        cmd: Tuple[str, ...] = (
+        cmd: tuple[str, ...] = (
             binary,
             "x",  # extract with full directory structure
             "-y",  # assume "yes" on all prompts

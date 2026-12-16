@@ -3,9 +3,10 @@ import mmap
 import os
 import shutil
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, Iterator, Optional, Tuple, cast
+from typing import IO, cast
 
 from .backends import ChildFile, ExtractedArchive, UnpackBackend, resolve_backend
 from .package_heuristics import determine_if_package
@@ -48,7 +49,7 @@ class ArchiveInfo:
 
 def debloat_pe(
     filename: str, child: ChildFile, max_size: int
-) -> Optional[Tuple[str, IO[bytes]]]:
+) -> tuple[str, IO[bytes]] | None:
     def log_message_wrapped(message: str, *args, **kwargs) -> None:
         logger.info(message)
 
@@ -101,7 +102,7 @@ def try_unpack(
     password: str | None,
     archive_info: ArchiveInfo,
     backend: UnpackBackend,
-) -> Optional[ExtractedArchive]:
+) -> ExtractedArchive | None:
     try:
         passwords: list[str | None]
         if password is not None:
@@ -112,14 +113,14 @@ def try_unpack(
             )
 
         unpacked = None
-        for password in passwords:
-            if password is not None:
-                logger.info("Trying to unpack archive using password '%s'", password)
+        for candidate in passwords:
+            if candidate is not None:
+                logger.info("Trying to unpack archive using password '%s'", candidate)
 
             unpacked = backend.unpack(
                 filepath=file.name.encode("utf-8"),
                 filename=filename.encode("utf-8"),
-                password=password,
+                password=candidate,
             )
 
             if not unpacked.children:
@@ -146,7 +147,7 @@ def try_unpack(
 
                 if has_contents:
                     # If any child is non-empty: we're done
-                    archive_info.password = password
+                    archive_info.password = candidate
                     return unpacked
 
             # Otherwise, we don't know how to unpack this archive
@@ -180,7 +181,7 @@ def unpack(
     max_size: int,
     archive_info: ArchiveInfo,
     backend: UnpackBackend,
-) -> Iterator[Tuple[str, IO[bytes]]]:
+) -> Iterator[tuple[str, IO[bytes]]]:
     """
     Unpack archive and yield all children.
 
