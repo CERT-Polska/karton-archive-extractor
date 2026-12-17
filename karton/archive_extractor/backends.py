@@ -21,7 +21,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 from enum import StrEnum, auto
-from typing import IO, Any, Optional, Protocol, cast, runtime_checkable
+from typing import IO, Any, Protocol, cast, runtime_checkable
 
 from sflock.abstracts import File as SFLockFile
 from sflock.abstracts import Unpacker
@@ -198,7 +198,9 @@ class SflockBackend:
             error=(
                 sflock_file.error
                 if isinstance(sflock_file.error, str)
-                else str(sflock_file.error) if sflock_file.error else None
+                else str(sflock_file.error)
+                if sflock_file.error
+                else None
             ),
         )
 
@@ -226,7 +228,7 @@ class UngooseBackend:
         return fmt not in [SpecialFormat.msg, SpecialFormat.eml]
 
     @staticmethod
-    def special_fmt(filename: bytes) -> Optional[SpecialFormat]:
+    def special_fmt(filename: bytes) -> SpecialFormat | None:
         # extension is set in 'process' from task's 'extension' header
         ext = (
             os.path.splitext(filename.decode("utf-8", "replace"))[1].lstrip(".").lower()

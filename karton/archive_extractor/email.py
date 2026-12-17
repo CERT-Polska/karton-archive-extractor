@@ -23,7 +23,8 @@ import itertools
 import logging
 import os
 import tempfile
-from typing import IO, Iterator, Optional
+from collections.abc import Iterator
+from typing import IO
 
 import olefile
 from oletools.oleobj import OleNativeStream
@@ -94,7 +95,7 @@ def _try_decode_mime_header(value: str) -> str:
         return value
 
 
-def _safe_relapath(filename: Optional[str], fallback: str) -> bytes:
+def _safe_relapath(filename: str | None, fallback: str) -> bytes:
     """Sanitize an attachment name into a flat, path-safe relapath."""
     if filename:
         filename = _try_decode_mime_header(filename)
@@ -111,7 +112,7 @@ def _safe_relapath(filename: Optional[str], fallback: str) -> bytes:
         return filename.encode("utf-8", "replace")
 
 
-def _payload_bytes(payload: object) -> Optional[bytes]:
+def _payload_bytes(payload: object) -> bytes | None:
     """Normalize an email part payload into bytes, or None."""
     if isinstance(payload, str):
         return payload.encode("latin-1", "replace") or None
@@ -359,7 +360,7 @@ def _msg_attachment_children(
     return [extracted] if extracted is not None else []
 
 
-def _unwrap_ole_package(data: bytes) -> Optional[tuple[bytes, Optional[str]]]:
+def _unwrap_ole_package(data: bytes) -> tuple[bytes, str | None] | None:
     """Unwrap an OLE1 native stream (OLE package attachment payload).
 
     Uses oletools.oleobj.OleNativeStream; returns (payload, filename)
@@ -383,7 +384,7 @@ def _child_from_payload(
     index: int,
     relapath: bytes,
     payload: bytes,
-) -> Optional[ChildFile]:
+) -> ChildFile | None:
     """Materialize a payload as an fd-backed child file.
 
     Payloads live in memory while ChildFile streams must be fd-backed
@@ -396,8 +397,8 @@ def _child_from_payload(
         with open(disk_path, "wb") as f:
             f.write(payload)
         stream: IO[bytes] = open(disk_path, "rb")
-    except OSError as e:
-        logger.error("Failed to write extracted e-mail child: %r", e, exc_info=True)
+    except OSError:
+        logger.exception("Failed to write extracted e-mail child")
         return None
     return ChildFile(
         relapath=relapath,
@@ -412,7 +413,7 @@ def _child_from_payload(
 
 def _msg_stream(
     ole: "olefile.OleFileIO", prefix: tuple[str, ...], name: str
-) -> Optional[bytes]:
+) -> bytes | None:
     parts = list(prefix) + [name]
     try:
         if not ole.exists(parts):
@@ -427,7 +428,7 @@ def _msg_string(
     prefix: tuple[str, ...],
     prop_id: str,
     ansi_codec: str,
-) -> Optional[str]:
+) -> str | None:
     for suffix, codec in _PSTG_STRING_SUFFIXES:
         if suffix == "001E":
             codec = ansi_codec
@@ -443,7 +444,7 @@ def _msg_string(
 
 def _msg_binary(
     ole: "olefile.OleFileIO", prefix: tuple[str, ...], prop_id: str
-) -> Optional[bytes]:
+) -> bytes | None:
     return _msg_stream(ole, prefix, f"__substg1.0_{prop_id}0102")
 
 

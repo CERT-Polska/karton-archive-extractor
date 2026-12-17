@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import os.path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from .backends import ExtractedArchive
 
@@ -153,7 +153,7 @@ def _get_executable_score(filename: str, size: int) -> tuple[int, str]:
     return score, ",".join(reasons)
 
 
-def find_best_executable(unpacked: ExtractedArchive) -> Optional[str]:
+def find_best_executable(unpacked: ExtractedArchive) -> str | None:
     """
     Find the best executable to run from an archive using heuristics.
 
@@ -265,7 +265,7 @@ def _detect_installer_archive(classified: dict[str, list[str]]) -> tuple[bool, s
 def find_child_by_path(
     unpacked: ExtractedArchive,
     filepath: str,
-) -> Optional[str]:
+) -> str | None:
     """
     Find a child file matching the given filepath.
 
@@ -299,7 +299,7 @@ def find_child_by_path(
 
 def determine_if_package(
     unpacked: ExtractedArchive,
-    archive_info: "ArchiveInfo",
+    archive_info: ArchiveInfo,
 ) -> None:
     """
     Determine if archive should be treated as a single package.
